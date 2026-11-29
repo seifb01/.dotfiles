@@ -38,4 +38,7 @@ fi
 # Git
 copy_if_exists "$HOME/.gitconfig" "$DOTFILES_DIR/git/.gitconfig"
 
+# System-level configs (/etc)
+copy_if_exists "/etc/docker/daemon.json" "$DOTFILES_DIR/system/etc/docker/daemon.json"
+
 echo "Sync complete."
