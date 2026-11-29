@@ -9,7 +9,7 @@ copy_if_exists() {
   if [[ -e "$src" ]]; then
     mkdir -p "$(dirname "$dest")"
     cp -L "$src" "$dest"
-    echo "Copied: $src ->$dest"
+    echo "Copied: $src -> $dest"
   else
     echo "Skipped (not found): $src"
   fi
@@ -41,5 +41,7 @@ copy_if_exists "$HOME/.gitconfig" "$DOTFILES_DIR/git/.gitconfig"
 copy_if_exists "/etc/docker/daemon.json" "$DOTFILES_DIR/system/etc/docker/daemon.json"
 copy_if_exists "/etc/systemd/journald.conf.d/00-size-limit.conf" "$DOTFILES_DIR/system/etc/systemd/journald.conf.d/00-size-limit.conf"
 copy_if_exists "/etc/systemd/resolved.conf.d/dns_over_tls.conf" "$DOTFILES_DIR/system/etc/systemd/resolved.conf.d/dns_over_tls.conf"
+copy_if_exists "/etc/sysctl.d/99-performance.conf" "$DOTFILES_DIR/system/etc/sysctl.d/99-performance.conf"
+copy_if_exists "/etc/systemd/zram-generator.conf" "$DOTFILES_DIR/system/etc/systemd/zram-generator.conf"
 
 echo "Sync complete."

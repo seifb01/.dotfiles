@@ -67,3 +67,7 @@ alias ll='ls -alFh --color=auto'
 alias grep='grep --color=auto'
 alias d='docker'
 alias dc='docker compose'
+alias ls="eza --icons --group-directories-first"
+alias ll="eza -la --icons --git --group-directories-first"
+alias cat="batcat --paging=never"
+alias fd="fdfind"
