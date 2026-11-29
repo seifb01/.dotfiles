@@ -9,7 +9,7 @@ copy_if_exists() {
   if [[ -e "$src" ]]; then
     mkdir -p "$(dirname "$dest")"
     cp -L "$src" "$dest"
-    echo "Copied: $src -> $dest"
+    echo "Copied: $src ->$dest"
   else
     echo "Skipped (not found): $src"
   fi
@@ -23,12 +23,11 @@ copy_if_exists "$HOME/.config/sheldon/plugins.toml" "$DOTFILES_DIR/zsh/.config/s
 # Tmux
 copy_if_exists "$HOME/.tmux.conf" "$DOTFILES_DIR/tmux/.tmux.conf"
 
-# Ptyxis Terminal Palette
+# Ptyxis Terminal Palette & dconf
 copy_if_exists \
   "$HOME/.local/share/org.gnome.Ptyxis/palettes/tokyonight.palette" \
   "$DOTFILES_DIR/terminal/.local/share/org.gnome.Ptyxis/palettes/tokyonight.palette"
 
-# Ptyxis & GNOME dconf settings
 if command -v dconf &>/dev/null; then
   dconf dump /org/gnome/Ptyxis/ > "$DOTFILES_DIR/terminal/ptyxis.dconf" || true
   dconf dump /org/gnome/desktop/interface/ | grep -E "^\[/|enable-animations" > "$DOTFILES_DIR/terminal/gnome-interface.dconf" || true
@@ -40,5 +39,7 @@ copy_if_exists "$HOME/.gitconfig" "$DOTFILES_DIR/git/.gitconfig"
 
 # System-level configs (/etc)
 copy_if_exists "/etc/docker/daemon.json" "$DOTFILES_DIR/system/etc/docker/daemon.json"
+copy_if_exists "/etc/systemd/journald.conf.d/00-size-limit.conf" "$DOTFILES_DIR/system/etc/systemd/journald.conf.d/00-size-limit.conf"
+copy_if_exists "/etc/systemd/resolved.conf.d/dns_over_tls.conf" "$DOTFILES_DIR/system/etc/systemd/resolved.conf.d/dns_over_tls.conf"
 
 echo "Sync complete."
