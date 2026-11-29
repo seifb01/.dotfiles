@@ -1,0 +1,10 @@
+[/]
+default-profile-uuid='15d88b8eacf4fd3bd8443f226b0aed48'
+font-name='JetBrainsMono Nerd Font 11'
+interface-style='dark'
+profile-uuids=['15d88b8eacf4fd3bd8443f226b0aed48']
+use-system-font=false
+window-size=(uint32 230, uint32 55)
+
+[Profiles/15d88b8eacf4fd3bd8443f226b0aed48]
+palette='Tokyo Night'
