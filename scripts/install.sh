@@ -70,7 +70,6 @@ sudo apt-get update && sudo apt-get install -y \
   docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin \
   terraform kubectl
 
-# Allow running docker without sudo (takes effect on next login)
 if ! groups "$USER" | grep -q '\bdocker\b'; then
   sudo usermod -aG docker "$USER"
   echo "Added $USER to docker group (re-login required)."
@@ -154,6 +153,13 @@ if deploy_etc "$DOTFILES_DIR/system/etc/systemd/zram-generator.conf" \
   else
     echo "zram-generator.conf updated; new size applies on next reboot."
   fi
+fi
+
+# 13. udev rule: prevent Logitech mouse receiver (046d:c53f) from waking system
+if deploy_etc "$DOTFILES_DIR/system/etc/udev/rules.d/90-disable-mouse-wakeup.rules" \
+              "/etc/udev/rules.d/90-disable-mouse-wakeup.rules"; then
+  sudo udevadm control --reload-rules
+  sudo udevadm trigger --action=add --subsystem-match=usb --attr-match=idVendor=046d --attr-match=idProduct=c53f
 fi
 
 echo "Bootstrap complete."

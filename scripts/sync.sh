@@ -43,5 +43,6 @@ copy_if_exists "/etc/systemd/journald.conf.d/00-size-limit.conf" "$DOTFILES_DIR/
 copy_if_exists "/etc/systemd/resolved.conf.d/dns_over_tls.conf" "$DOTFILES_DIR/system/etc/systemd/resolved.conf.d/dns_over_tls.conf"
 copy_if_exists "/etc/sysctl.d/99-performance.conf" "$DOTFILES_DIR/system/etc/sysctl.d/99-performance.conf"
 copy_if_exists "/etc/systemd/zram-generator.conf" "$DOTFILES_DIR/system/etc/systemd/zram-generator.conf"
+copy_if_exists "/etc/udev/rules.d/90-disable-mouse-wakeup.rules" "$DOTFILES_DIR/system/etc/udev/rules.d/90-disable-mouse-wakeup.rules"
 
 echo "Sync complete."
