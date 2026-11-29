@@ -71,3 +71,4 @@ alias ls="eza --icons --group-directories-first"
 alias ll="eza -la --icons --git --group-directories-first"
 alias cat="batcat --paging=never"
 alias fd="fdfind"
+alias zzz='systemctl suspend'
