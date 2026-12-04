@@ -35,7 +35,7 @@ sudo apt-get update && sudo apt-get install -y \
   ca-certificates curl gnupg lsb-release apt-transport-https unzip fontconfig \
   git jq yq stow zsh tmux neovim \
   ripgrep fd-find bat git-delta eza fzf zoxide btop htop \
-  wl-clipboard xclip ufw timeshift deja-dup \
+  wl-clipboard xclip ufw timeshift deja-dup smartmontools \
   systemd-zram-generator
 
 sudo install -m 0755 -d /etc/apt/keyrings
@@ -133,7 +133,7 @@ if ! groups "$USER" | grep -q '\bdocker\b'; then
   sudo usermod -aG docker "$USER"
   echo "Added $USER to docker group (re-login required)."
 fi
-sudo systemctl enable --now docker coolercontrold
+sudo systemctl enable --now docker coolercontrold smartd
 
 # 4. Install Starship, Sheldon, uv & uv-managed Python CLI tools (ansible-core, aider-chat)
 export PATH="$HOME/.local/bin:$PATH"
@@ -178,8 +178,13 @@ backup_if_conflict "$HOME/.config/sheldon/plugins.toml"
 backup_if_conflict "$HOME/.config/aider/aider.conf.yml"
 
 cd "$DOTFILES_DIR"
-stow --restow -t "$HOME" zsh tmux terminal aider
+stow --restow -t "$HOME" zsh tmux terminal aider systemd
 [[ -f "$DOTFILES_DIR/git/.gitconfig" ]] && stow --restow -t "$HOME" git
+
+if systemctl --user status &>/dev/null; then
+  systemctl --user daemon-reload
+  systemctl --user enable --now workstation-health.timer uv-cache-prune.timer
+fi
 
 # 7. SSH client config & Git SSH signing allowed_signers (strict permissions)
 mkdir -m 700 -p "$HOME/.ssh" "$HOME/.ssh/sockets"
@@ -234,10 +239,18 @@ fi
 PRUNE_UPDATED=0
 deploy_etc "$DOTFILES_DIR/system/etc/systemd/system/docker-prune.service" "/etc/systemd/system/docker-prune.service" && PRUNE_UPDATED=1 || true
 deploy_etc "$DOTFILES_DIR/system/etc/systemd/system/docker-prune.timer" "/etc/systemd/system/docker-prune.timer" && PRUNE_UPDATED=1 || true
+deploy_etc "$DOTFILES_DIR/system/etc/systemd/system/system-maintenance.service" "/etc/systemd/system/system-maintenance.service" && PRUNE_UPDATED=1 || true
+deploy_etc "$DOTFILES_DIR/system/etc/systemd/system/system-maintenance.timer" "/etc/systemd/system/system-maintenance.timer" && PRUNE_UPDATED=1 || true
+if [[ -f "$DOTFILES_DIR/system/usr/local/sbin/system-maintenance" ]]; then
+  if [[ ! -f /usr/local/sbin/system-maintenance ]] || ! sudo cmp -s "$DOTFILES_DIR/system/usr/local/sbin/system-maintenance" /usr/local/sbin/system-maintenance; then
+    sudo install -m 755 -o root -g root "$DOTFILES_DIR/system/usr/local/sbin/system-maintenance" /usr/local/sbin/system-maintenance
+    echo "Updated: /usr/local/sbin/system-maintenance"
+  fi
+fi
 if [[ "$PRUNE_UPDATED" -eq 1 ]]; then
   sudo systemctl daemon-reload
 fi
-sudo systemctl enable --now docker-prune.timer
+sudo systemctl enable --now docker-prune.timer system-maintenance.timer
 
 # 12. journald size cap & SSD TRIM
 if deploy_etc "$DOTFILES_DIR/system/etc/systemd/journald.conf.d/00-size-limit.conf" \
@@ -252,7 +265,8 @@ if deploy_etc "$DOTFILES_DIR/system/etc/systemd/resolved.conf.d/dns_over_tls.con
   sudo systemctl restart systemd-resolved
 fi
 
-# 14. sysctl performance tuning (BBR + VFS cache)
+# 14. sysctl performance & zRAM tuning (BBR + VFS cache + inotify + zRAM swappiness)
+sudo rm -f /etc/sysctl.d/99-devops-workstation.conf
 if deploy_etc "$DOTFILES_DIR/system/etc/sysctl.d/99-performance.conf" \
               "/etc/sysctl.d/99-performance.conf"; then
   sudo sysctl --system > /dev/null

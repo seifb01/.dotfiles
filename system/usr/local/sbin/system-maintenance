@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "[system-maintenance] Starting weekly workstation cleanup..."
+
+# 1. Clean downloaded APT .deb archives and unused dependencies (keeps 128 GB NVMe lean)
+apt-get autoremove --purge -y
+apt-get autoclean -y
+apt-get clean
+
+# 2. Cap Snap retained revisions at 2 and purge disabled old revisions (frees disk + loop mounts)
+if command -v snap &>/dev/null; then
+  snap set system refresh.retain=2 || true
+  LANG=C snap list --all \
+    | awk '/disabled/{print $1, $3}' \
+    | while read -r snapname revision; do
+        [[ -n "$snapname" && -n "$revision" ]] || continue
+        echo "[system-maintenance] Removing disabled snap: ${snapname} (rev ${revision})"
+        snap remove "$snapname" --revision="$revision" || true
+      done
+fi
+
+echo "[system-maintenance] Weekly cleanup complete."

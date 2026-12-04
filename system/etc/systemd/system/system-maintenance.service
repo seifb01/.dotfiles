@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly APT cache, orphaned package, and disabled Snap revision cleanup
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/system-maintenance
+Nice=19
+IOSchedulingClass=idle

@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic workstation health check (every 6h + post-login)
+
+[Timer]
+OnStartupSec=3m
+OnUnitActiveSec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

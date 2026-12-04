@@ -1,0 +1,8 @@
+[Unit]
+Description=Prune unused uv Python wheel cache
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/uv cache prune
+Nice=19
+IOSchedulingClass=idle

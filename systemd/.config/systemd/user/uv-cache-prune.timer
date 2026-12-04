@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly uv package cache prune
+
+[Timer]
+OnCalendar=Sun *-*-* 04:20:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

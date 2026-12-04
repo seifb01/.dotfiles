@@ -14,12 +14,13 @@ Full hardware, OS, service, and package audit: **[`docs/MACHINE_INVENTORY_REPORT
 | `tmux/` | GNU Stow (`~`) | `.tmux.conf` (Tokyo Night, Wayland clipboard, sync-panes, XDG session logging) |
 | `git/` | GNU Stow (`~`) | `.gitconfig` (Ed25519 SSH commit signing, `delta` side-by-side, `zdiff3`, `rerere`) |
 | `aider/` | GNU Stow (`~`) | `.config/aider/aider.conf.yml` (XDG state isolation under `~/.local/state/aider/`) |
+| `systemd/` | GNU Stow (`~`) | User timers: `workstation-health.timer` (6h silent watchdog + GNOME alerts) & `uv-cache-prune.timer` |
 | `terminal/` | GNU Stow (`~`) | Ptyxis Tokyo Night palette |
 | `dconf/` | `dconf load` | Ptyxis & GNOME interface `dconf` dumps |
 | `ssh/` | `install -m 600` | OpenSSH client multiplexing (`ControlMaster`), keepalives, and Ed25519 defaults |
 | `vscode/` | `code` CLI | [`extensions.txt`](vscode/extensions.txt) manifest exported/restored by scripts |
-| `system/etc/` | `install -m 644` | `/etc` configs: Docker `daemon.json`, `docker-prune.{service,timer}`, BBR/VFS `sysctl`, `zram`, `journald`, DoT `resolved`, Logitech `udev` rule |
-| `scripts/` | Bash | [`install.sh`](scripts/install.sh) (full workstation bootstrap) & [`sync.sh`](scripts/sync.sh) (live host -> repo sync) |
+| `system/` | `install` (`root`) | `/etc` & `/usr/local/sbin`: Docker `daemon.json`, `docker-prune.timer`, `system-maintenance.timer`, BBR/zRAM/inotify `sysctl`, `zram`, `journald`, DoT `resolved`, Logitech `udev` rule |
+| `scripts/` | Bash | [`install.sh`](scripts/install.sh) (full bootstrap), [`apply-system.sh`](scripts/apply-system.sh) (fast `/etc` + timer deploy), & [`sync.sh`](scripts/sync.sh) |
 | `docs/` | Markdown | [`MACHINE_INVENTORY_REPORT.md`](docs/MACHINE_INVENTORY_REPORT.md) |
 
 ---

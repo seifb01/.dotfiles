@@ -27,6 +27,11 @@ sync_file "$HOME/.config/sheldon/plugins.toml" "$DOTFILES_DIR/zsh/.config/sheldo
 sync_file "$HOME/.tmux.conf" "$DOTFILES_DIR/tmux/.tmux.conf"
 sync_file "$HOME/.gitconfig" "$DOTFILES_DIR/git/.gitconfig"
 sync_file "$HOME/.config/aider/aider.conf.yml" "$DOTFILES_DIR/aider/.config/aider/aider.conf.yml"
+sync_file "$HOME/.local/bin/workstation-healthcheck" "$DOTFILES_DIR/systemd/.local/bin/workstation-healthcheck"
+sync_file "$HOME/.config/systemd/user/workstation-health.service" "$DOTFILES_DIR/systemd/.config/systemd/user/workstation-health.service"
+sync_file "$HOME/.config/systemd/user/workstation-health.timer" "$DOTFILES_DIR/systemd/.config/systemd/user/workstation-health.timer"
+sync_file "$HOME/.config/systemd/user/uv-cache-prune.service" "$DOTFILES_DIR/systemd/.config/systemd/user/uv-cache-prune.service"
+sync_file "$HOME/.config/systemd/user/uv-cache-prune.timer" "$DOTFILES_DIR/systemd/.config/systemd/user/uv-cache-prune.timer"
 sync_file \
   "$HOME/.local/share/org.gnome.Ptyxis/palettes/tokyonight.palette" \
   "$DOTFILES_DIR/terminal/.local/share/org.gnome.Ptyxis/palettes/tokyonight.palette"
@@ -54,6 +59,9 @@ fi
 sync_file "/etc/docker/daemon.json" "$DOTFILES_DIR/system/etc/docker/daemon.json"
 sync_file "/etc/systemd/system/docker-prune.service" "$DOTFILES_DIR/system/etc/systemd/system/docker-prune.service"
 sync_file "/etc/systemd/system/docker-prune.timer" "$DOTFILES_DIR/system/etc/systemd/system/docker-prune.timer"
+sync_file "/etc/systemd/system/system-maintenance.service" "$DOTFILES_DIR/system/etc/systemd/system/system-maintenance.service"
+sync_file "/etc/systemd/system/system-maintenance.timer" "$DOTFILES_DIR/system/etc/systemd/system/system-maintenance.timer"
+sync_file "/usr/local/sbin/system-maintenance" "$DOTFILES_DIR/system/usr/local/sbin/system-maintenance"
 sync_file "/etc/systemd/journald.conf.d/00-size-limit.conf" "$DOTFILES_DIR/system/etc/systemd/journald.conf.d/00-size-limit.conf"
 sync_file "/etc/systemd/resolved.conf.d/dns_over_tls.conf" "$DOTFILES_DIR/system/etc/systemd/resolved.conf.d/dns_over_tls.conf"
 sync_file "/etc/sysctl.d/99-performance.conf" "$DOTFILES_DIR/system/etc/sysctl.d/99-performance.conf"

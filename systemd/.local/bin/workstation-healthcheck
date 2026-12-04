@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+VERBOSE=0
+[[ "${1:-}" == "--verbose" || "${1:-}" == "-v" ]] && VERBOSE=1
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/workstation-health"
+mkdir -p "$STATE_DIR"
+STATUS_LOG="$STATE_DIR/last-check.log"
+
+ISSUES=()
+INFO=()
+
+# 1. System & User systemd failed units
+FAILED_SYS=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd ', ' - || true)
+if [[ -n "$FAILED_SYS" ]]; then
+  ISSUES+=("Failed system units: ${FAILED_SYS}")
+else
+  INFO+=("System units: 0 failed")
+fi
+
+FAILED_USER=$(systemctl --user --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd ', ' - || true)
+if [[ -n "$FAILED_USER" ]]; then
+  ISSUES+=("Failed user units: ${FAILED_USER}")
+else
+  INFO+=("User units: 0 failed")
+fi
+
+# 2. NVMe root filesystem capacity (<80% keeps SSD sustained writes fast)
+ROOT_PCT=$(df --output=pcent / | tail -n 1 | tr -dc '0-9')
+if (( ROOT_PCT >= 80 )); then
+  ISSUES+=("NVMe / is at ${ROOT_PCT}% capacity (>=80% degrades SSD write speed)")
+else
+  INFO+=("NVMe / usage: ${ROOT_PCT}%")
+fi
+
+# 3. Secondary 1 TB HDD (/mnt/data) mount & capacity check
+if ! mountpoint -q /mnt/data; then
+  ISSUES+=("/mnt/data is NOT mounted (Docker volumes & backups offline)")
+else
+  DATA_PCT=$(df --output=pcent /mnt/data | tail -n 1 | tr -dc '0-9')
+  if (( DATA_PCT >= 85 )); then
+    ISSUES+=("/mnt/data is at ${DATA_PCT}% capacity")
+  else
+    INFO+=("/mnt/data mounted: ${DATA_PCT}% used")
+  fi
+
+  # 4. Timeshift snapshot freshness (<48h)
+  SNAP_DIR="/mnt/data/timeshift/snapshots"
+  if [[ -d "$SNAP_DIR" ]]; then
+    LATEST_SNAP=$(find "$SNAP_DIR" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' 2>/dev/null | sort -nr | head -n 1 || true)
+    if [[ -z "$LATEST_SNAP" ]]; then
+      ISSUES+=("No Timeshift snapshots found in ${SNAP_DIR}")
+    else
+      SNAP_EPOCH="${LATEST_SNAP%% *}"
+      SNAP_NAME="${LATEST_SNAP#* }"
+      SNAP_EPOCH_INT="${SNAP_EPOCH%.*}"
+      NOW_EPOCH=$(date +%s)
+      AGE_HOURS=$(( (NOW_EPOCH - SNAP_EPOCH_INT) / 3600 ))
+      if (( AGE_HOURS > 48 )); then
+        ISSUES+=("Latest Timeshift snapshot (${SNAP_NAME}) is ${AGE_HOURS}h old (>48h)")
+      else
+        INFO+=("Latest Timeshift snapshot: ${SNAP_NAME} (${AGE_HOURS}h ago)")
+      fi
+    fi
+  fi
+fi
+
+# 5. Verify zRAM swap is active
+if ! grep -q '/dev/zram0' /proc/swaps 2>/dev/null; then
+  ISSUES+=("zRAM swap (/dev/zram0) is inactive")
+else
+  INFO+=("zRAM swap (/dev/zram0): active (swappiness=$(cat /proc/sys/vm/swappiness))")
+fi
+
+# 6. Check CPU thermal zones for sustained overheating (>=92°C)
+MAX_TEMP_C=0
+for tz in /sys/class/thermal/thermal_zone*/temp; do
+  [[ -r "$tz" ]] || continue
+  raw=$(cat "$tz" 2>/dev/null || echo 0)
+  temp_c=$(( raw / 1000 ))
+  (( temp_c > MAX_TEMP_C && temp_c < 130 )) && MAX_TEMP_C=$temp_c || true
+done
+if (( MAX_TEMP_C >= 92 )); then
+  ISSUES+=("High thermal sensor reading: ${MAX_TEMP_C}°C (check CoolerControl / dust)")
+else
+  INFO+=("Peak thermal zone: ${MAX_TEMP_C}°C")
+fi
+
+# Record timestamped status
+{
+  echo "Checked: $(date --iso-8601=seconds)"
+  for line in "${INFO[@]}"; do echo "  [OK]   $line"; done
+  for line in "${ISSUES[@]}"; do echo "  [WARN] $line"; done
+} > "$STATUS_LOG"
+
+if (( VERBOSE == 1 )); then
+  cat "$STATUS_LOG"
+fi
+
+# Alert via GNOME desktop notification ONLY if issues exist
+if (( ${#ISSUES[@]} > 0 )); then
+  BODY=$(printf "• %s\n" "${ISSUES[@]}")
+  if command -v notify-send &>/dev/null; then
+    notify-send -u critical -a "Workstation Health" "Workstation Health Alert (${#ISSUES[@]})" "$BODY" || true
+  fi
+  logger -t workstation-health "ALERT: ${ISSUES[*]}"
+  exit 0
+fi

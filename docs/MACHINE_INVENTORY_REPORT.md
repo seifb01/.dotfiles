@@ -56,12 +56,15 @@ Tracked in [`system/etc/`](../system/etc) and deployed idempotently via [`script
 
 | Subsystem | Repo Source | Active Settings |
 | :--- | :--- | :--- |
-| **Kernel / Network** | [`99-performance.conf`](../system/etc/sysctl.d/99-performance.conf) | TCP `bbr` + `fq` qdisc; `vm.vfs_cache_pressure = 50` |
+| **Kernel / Network / zRAM** | [`99-performance.conf`](../system/etc/sysctl.d/99-performance.conf) | TCP `bbr` + `fq`; `vfs_cache_pressure=50`; `inotify` (`1M` watches) + `vm.max_map_count=262144`; zRAM `swappiness=150`, `page-cluster=0`, proactive watermarks |
 | **DNS** | [`dns_over_tls.conf`](../system/etc/systemd/resolved.conf.d/dns_over_tls.conf) | Cloudflare (`1.1.1.1`) + Quad9 (`9.9.9.9`), `DNSOverTLS=opportunistic` |
 | **zRAM Swap** | [`zram-generator.conf`](../system/etc/systemd/zram-generator.conf) | `ram / 2` (`7.5G`), `zstd`, `swap-priority = 100` |
 | **Systemd Journal** | [`00-size-limit.conf`](../system/etc/systemd/journald.conf.d/00-size-limit.conf) | `SystemMaxUse=200M`, `RuntimeMaxUse=50M` |
 | **Docker Engine** | [`daemon.json`](../system/etc/docker/daemon.json) | `data-root: /mnt/data/docker`, BuildKit enabled, `json-file` logs capped at `3 × 10m` |
 | **Docker Maintenance** | [`docker-prune.timer`](../system/etc/systemd/system/docker-prune.timer) + [`docker-prune.service`](../system/etc/systemd/system/docker-prune.service) | Runs weekly (`Sun 04:00`), prunes dangling images & BuildKit cache `>168h` |
+| **Storage Maintenance** | [`system-maintenance.timer`](../system/etc/systemd/system/system-maintenance.timer) + [`system-maintenance`](../system/usr/local/sbin/system-maintenance) | Runs weekly (`Sun 04:15`, idle I/O), purges APT `.deb` cache, orphans, and disabled Snap revisions (`refresh.retain=2`) |
+| **Drive SMART Watchdog** | `smartd.service` (`smartmontools`) | Continuous NVMe (`nvme0n1`) + 1 TB HDD (`sda`) SMART health monitoring |
+| **User Health Watchdog** | [`workstation-health.timer`](../systemd/.config/systemd/user/workstation-health.timer) + [`uv-cache-prune.timer`](../systemd/.config/systemd/user/uv-cache-prune.timer) | Runs every `6h` (silent when healthy; critical GNOME `notify-send` alert on failed units, disk `>80%`, unmounted `/mnt/data`, stale Timeshift `>48h`, or overheating) + weekly `uv` wheel prune |
 | **Power / USB** | [`90-disable-mouse-wakeup.rules`](../system/etc/udev/rules.d/90-disable-mouse-wakeup.rules) | Disables suspend wake from Logitech USB receiver (`046d:c53f`) |
 | **Thermals** | `coolercontrold.service` | Enabled daemon + GUI (`org.coolercontrol.CoolerControl`) |
 | **Firewall (`ufw`)** | `ufw.service` | Configured in `install.sh` (`default deny incoming`, `default allow outgoing`) |

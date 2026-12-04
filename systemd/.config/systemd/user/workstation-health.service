@@ -1,0 +1,8 @@
+[Unit]
+Description=Workstation silent health & backup watchdog
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/workstation-healthcheck
+Nice=19
+IOSchedulingClass=idle
