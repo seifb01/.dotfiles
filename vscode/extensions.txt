@@ -1,0 +1,14 @@
+donjayamanne.githistory
+enkia.tokyo-night
+esbenp.prettier-vscode
+foxundermoon.shell-format
+golang.go
+hashicorp.terraform
+ms-python.debugpy
+ms-python.python
+ms-python.vscode-pylance
+ms-python.vscode-python-envs
+rangav.vscode-thunder-client
+ritwickdey.liveserver
+vscode-icons-team.vscode-icons
+vscodevim.vim

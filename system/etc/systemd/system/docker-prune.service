@@ -1,0 +1,7 @@
+[Unit]
+Description=Prune dangling Docker images and BuildKit cache
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker image prune -f
+ExecStart=/usr/bin/docker builder prune -f --filter "until=168h"

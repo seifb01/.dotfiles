@@ -1,6 +1,17 @@
 [user]
 	email = seif.barouni11@gmail.com
 	name = seif
+	signingkey = ~/.ssh/id_ed25519.pub
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	allowedSignersFile = ~/.ssh/allowed_signers
+[commit]
+	gpgsign = true
+[tag]
+	gpgSign = true
+[init]
+	defaultBranch = main
 [core]
 	pager = delta
 [interactive]
@@ -8,3 +19,16 @@
 [delta]
 	navigate = true
 	side-by-side = true
+[pull]
+	rebase = true
+[push]
+	autoSetupRemote = true
+[fetch]
+	prune = true
+[rerere]
+	enabled = true
+[diff]
+	algorithm = histogram
+	colorMoved = default
+[merge]
+	conflictstyle = zdiff3

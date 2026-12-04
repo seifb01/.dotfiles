@@ -30,16 +30,17 @@ backup_if_conflict() {
   fi
 }
 
-# 1. Core packages & APT repo prerequisites
+# 1. Core packages, CLI utilities, backup tools & prerequisites
 sudo apt-get update && sudo apt-get install -y \
-  ca-certificates curl gnupg lsb-release apt-transport-https \
-  git jq stow zsh tmux \
-  ripgrep fd-find bat git-delta eza \
+  ca-certificates curl gnupg lsb-release apt-transport-https unzip fontconfig \
+  git jq yq stow zsh tmux neovim \
+  ripgrep fd-find bat git-delta eza fzf zoxide btop htop \
+  wl-clipboard xclip ufw timeshift deja-dup \
   systemd-zram-generator
 
 sudo install -m 0755 -d /etc/apt/keyrings
 
-# 2. Configure official APT repos (Docker, HashiCorp Terraform, Kubernetes)
+# 2. Configure official APT repos (Docker, HashiCorp, Kubernetes, Helm, Azure CLI, Node 22, VS Code, CoolerControl)
 if [[ ! -f /etc/apt/sources.list.d/docker.list ]]; then
   curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
     | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
@@ -50,9 +51,9 @@ fi
 
 if [[ ! -f /etc/apt/sources.list.d/hashicorp.list ]]; then
   curl -fsSL https://apt.releases.hashicorp.com/gpg \
-    | sudo gpg --dearmor -o /etc/apt/keyrings/hashicorp.gpg
-  sudo chmod a+r /etc/apt/keyrings/hashicorp.gpg
-  echo "deb [arch=${ARCH} signed-by=/etc/apt/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com ${CODENAME} main" \
+    | sudo gpg --dearmor -o /etc/apt/keyrings/hashicorp-archive-keyring.gpg
+  sudo chmod a+r /etc/apt/keyrings/hashicorp-archive-keyring.gpg
+  echo "deb [arch=${ARCH} signed-by=/etc/apt/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com ${CODENAME} main" \
     | sudo tee /etc/apt/sources.list.d/hashicorp.list > /dev/null
 fi
 
@@ -65,18 +66,78 @@ if [[ ! -f /etc/apt/sources.list.d/kubernetes.list ]]; then
     | sudo tee /etc/apt/sources.list.d/kubernetes.list > /dev/null
 fi
 
-# 3. Install Docker Engine, Terraform, and kubectl
+if [[ ! -f /etc/apt/sources.list.d/helm-stable-debian.list ]]; then
+  curl -fsSL https://packages.buildkite.com/helm-linux/helm-debian/gpgkey \
+    | gpg --dearmor | sudo tee /etc/apt/keyrings/helm.gpg > /dev/null
+  sudo chmod a+r /etc/apt/keyrings/helm.gpg
+  echo "deb [signed-by=/etc/apt/keyrings/helm.gpg] https://packages.buildkite.com/helm-linux/helm-debian/any/ any main" \
+    | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list > /dev/null
+fi
+
+if [[ ! -f /etc/apt/sources.list.d/azure-cli.list || ! -f /etc/apt/sources.list.d/vscode.sources ]]; then
+  curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
+    | gpg --dearmor | sudo tee /etc/apt/keyrings/microsoft.gpg > /dev/null
+  sudo chmod a+r /etc/apt/keyrings/microsoft.gpg
+
+  if [[ ! -f /etc/apt/sources.list.d/azure-cli.list ]]; then
+    echo "deb [arch=${ARCH} signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/azure-cli/ ${CODENAME} main" \
+      | sudo tee /etc/apt/sources.list.d/azure-cli.list > /dev/null
+  fi
+
+  if [[ ! -f /etc/apt/sources.list.d/vscode.sources ]]; then
+    sudo tee /etc/apt/sources.list.d/vscode.sources > /dev/null <<EOF
+Types: deb
+URIs: https://packages.microsoft.com/repos/code
+Suites: stable
+Components: main
+Architectures: amd64,arm64,armhf
+Signed-By: /etc/apt/keyrings/microsoft.gpg
+EOF
+  fi
+fi
+
+if [[ ! -f /etc/apt/sources.list.d/nodesource.sources ]]; then
+  curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key \
+    | sudo gpg --dearmor -o /usr/share/keyrings/nodesource.gpg
+  sudo chmod a+r /usr/share/keyrings/nodesource.gpg
+  sudo tee /etc/apt/sources.list.d/nodesource.sources > /dev/null <<EOF
+Types: deb
+URIs: https://deb.nodesource.com/node_22.x
+Suites: nodistro
+Components: main
+Architectures: ${ARCH}
+Signed-By: /usr/share/keyrings/nodesource.gpg
+EOF
+fi
+
+if [[ ! -f /etc/apt/sources.list.d/coolercontrol.sources ]]; then
+  curl -fsSL https://apt.coolercontrol.org/coolercontrol.gpg \
+    | sudo tee /usr/share/keyrings/coolercontrol-archive-keyring.gpg > /dev/null
+  sudo chmod a+r /usr/share/keyrings/coolercontrol-archive-keyring.gpg
+  sudo tee /etc/apt/sources.list.d/coolercontrol.sources > /dev/null <<EOF
+Types: deb
+URIs: https://apt.coolercontrol.org/ubuntu
+Suites: stable
+Components: main
+Architectures: amd64 arm64
+Signed-By: /usr/share/keyrings/coolercontrol-archive-keyring.gpg
+EOF
+fi
+
+# 3. Install DevOps toolchain, Node.js, VS Code & CoolerControl
 sudo apt-get update && sudo apt-get install -y \
   docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin \
-  terraform kubectl
+  terraform kubectl helm azure-cli nodejs code coolercontrol
 
 if ! groups "$USER" | grep -q '\bdocker\b'; then
   sudo usermod -aG docker "$USER"
   echo "Added $USER to docker group (re-login required)."
 fi
-sudo systemctl enable --now docker
+sudo systemctl enable --now docker coolercontrold
 
-# 4. Install Starship & Sheldon if missing
+# 4. Install Starship, Sheldon, uv & uv-managed Python CLI tools (ansible-core, aider-chat)
+export PATH="$HOME/.local/bin:$PATH"
+
 if ! command -v starship &>/dev/null; then
   curl -sS https://starship.rs/install.sh | sh -s -- -y
 fi
@@ -86,30 +147,75 @@ if ! command -v sheldon &>/dev/null; then
     | bash -s -- --repo rossmacarthur/sheldon --to "$HOME/.local/bin"
 fi
 
-# 5. Safe Stow (backs up OS defaults instead of clobbering repo with --adopt)
+if ! command -v uv &>/dev/null; then
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+fi
+
+uv tool install --python /usr/bin/python3 ansible-core
+uv tool install aider-chat
+
+# 5. Install JetBrainsMono Nerd Font if missing
+FONT_DIR="$HOME/.local/share/fonts"
+if [[ ! -f "$FONT_DIR/JetBrainsMonoNerdFontMono-Regular.ttf" && ! -f "$FONT_DIR/JetBrainsMonoNLNerdFont-Regular.ttf" ]]; then
+  mkdir -p "$FONT_DIR"
+  TMP_FONT_ZIP=$(mktemp --suffix=.zip)
+  curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip" -o "$TMP_FONT_ZIP"
+  unzip -oq "$TMP_FONT_ZIP" "*.ttf" -d "$FONT_DIR"
+  rm -f "$TMP_FONT_ZIP"
+  fc-cache -f "$FONT_DIR"
+  echo "Installed JetBrainsMono Nerd Font."
+fi
+
+# 6. Prepare XDG directories & Safe Stow
+mkdir -p "$HOME/.cache/zsh" "$HOME/.local/state/zsh" "$HOME/.local/state/tmux" "$HOME/.local/state/aider"
+
+backup_if_conflict "$HOME/.zshenv"
 backup_if_conflict "$HOME/.zshrc"
 backup_if_conflict "$HOME/.tmux.conf"
 backup_if_conflict "$HOME/.gitconfig"
 backup_if_conflict "$HOME/.config/starship.toml"
 backup_if_conflict "$HOME/.config/sheldon/plugins.toml"
+backup_if_conflict "$HOME/.config/aider/aider.conf.yml"
 
 cd "$DOTFILES_DIR"
-stow --restow -t "$HOME" zsh tmux terminal
+stow --restow -t "$HOME" zsh tmux terminal aider
 [[ -f "$DOTFILES_DIR/git/.gitconfig" ]] && stow --restow -t "$HOME" git
 
-# 6. Set Zsh as default shell
+# 7. SSH client config & Git SSH signing allowed_signers (strict permissions)
+mkdir -m 700 -p "$HOME/.ssh" "$HOME/.ssh/sockets"
+if [[ -f "$DOTFILES_DIR/ssh/config" && ! -f "$HOME/.ssh/config" ]]; then
+  install -m 600 "$DOTFILES_DIR/ssh/config" "$HOME/.ssh/config"
+fi
+if [[ -f "$HOME/.ssh/id_ed25519.pub" ]]; then
+  GIT_EMAIL=$(git config --global user.email || echo "seif.barouni11@gmail.com")
+  echo "${GIT_EMAIL} $(cat "$HOME/.ssh/id_ed25519.pub")" > "$HOME/.ssh/allowed_signers"
+  chmod 644 "$HOME/.ssh/allowed_signers"
+fi
+
+# 8. Restore VS Code extensions
+if command -v code &>/dev/null && [[ -f "$DOTFILES_DIR/vscode/extensions.txt" ]]; then
+  INSTALLED_EXTS=$(code --list-extensions | tr '[:upper:]' '[:lower:]')
+  while IFS= read -r ext; do
+    [[ -z "$ext" ]] && continue
+    if ! grep -qxF "${ext,,}" <<< "$INSTALLED_EXTS"; then
+      code --install-extension "$ext" --force || true
+    fi
+  done < "$DOTFILES_DIR/vscode/extensions.txt"
+fi
+
+# 9. Set Zsh as default shell
 if [[ "${SHELL:-}" != "$(command -v zsh)" ]]; then
   chsh -s "$(command -v zsh)"
   echo "Default shell changed to zsh (takes effect on next login)."
 fi
 
-# 7. Restore GNOME / Ptyxis dconf settings (skip safely on headless SSH/TTY)
+# Restoration of GNOME / Ptyxis dconf settings (skip safely on headless SSH/TTY)
 if command -v dconf &>/dev/null && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
-  [[ -s "$DOTFILES_DIR/terminal/ptyxis.dconf" ]] && dconf load /org/gnome/Ptyxis/ < "$DOTFILES_DIR/terminal/ptyxis.dconf"
-  [[ -s "$DOTFILES_DIR/terminal/gnome-interface.dconf" ]] && dconf load /org/gnome/desktop/interface/ < "$DOTFILES_DIR/terminal/gnome-interface.dconf"
+  [[ -s "$DOTFILES_DIR/dconf/ptyxis.dconf" ]] && dconf load /org/gnome/Ptyxis/ < "$DOTFILES_DIR/dconf/ptyxis.dconf"
+  [[ -s "$DOTFILES_DIR/dconf/gnome-interface.dconf" ]] && dconf load /org/gnome/desktop/interface/ < "$DOTFILES_DIR/dconf/gnome-interface.dconf"
 fi
 
-# 8. Docker daemon.json (portable: strips data-root if /mnt/data isn't mounted)
+# 11. Docker daemon.json (portable: strips data-root if /mnt/data isn't mounted) & weekly prune timer
 if [[ -f "$DOTFILES_DIR/system/etc/docker/daemon.json" ]]; then
   TMP_DOCKER_JSON=$(mktemp)
   trap 'rm -f "$TMP_DOCKER_JSON"' EXIT
@@ -125,26 +231,34 @@ if [[ -f "$DOTFILES_DIR/system/etc/docker/daemon.json" ]]; then
   fi
 fi
 
-# 9. journald size cap & SSD TRIM
+PRUNE_UPDATED=0
+deploy_etc "$DOTFILES_DIR/system/etc/systemd/system/docker-prune.service" "/etc/systemd/system/docker-prune.service" && PRUNE_UPDATED=1 || true
+deploy_etc "$DOTFILES_DIR/system/etc/systemd/system/docker-prune.timer" "/etc/systemd/system/docker-prune.timer" && PRUNE_UPDATED=1 || true
+if [[ "$PRUNE_UPDATED" -eq 1 ]]; then
+  sudo systemctl daemon-reload
+fi
+sudo systemctl enable --now docker-prune.timer
+
+# 12. journald size cap & SSD TRIM
 if deploy_etc "$DOTFILES_DIR/system/etc/systemd/journald.conf.d/00-size-limit.conf" \
               "/etc/systemd/journald.conf.d/00-size-limit.conf"; then
   sudo systemctl restart systemd-journald
 fi
 sudo systemctl enable --now fstrim.timer
 
-# 10. systemd-resolved DNS-over-TLS
+# 13. systemd-resolved DNS-over-TLS
 if deploy_etc "$DOTFILES_DIR/system/etc/systemd/resolved.conf.d/dns_over_tls.conf" \
               "/etc/systemd/resolved.conf.d/dns_over_tls.conf"; then
   sudo systemctl restart systemd-resolved
 fi
 
-# 11. sysctl performance tuning (BBR + VFS cache)
+# 14. sysctl performance tuning (BBR + VFS cache)
 if deploy_etc "$DOTFILES_DIR/system/etc/sysctl.d/99-performance.conf" \
               "/etc/sysctl.d/99-performance.conf"; then
   sudo sysctl --system > /dev/null
 fi
 
-# 12. zRAM compressed swap (avoid restarting if already active and unchanged)
+# 15. zRAM compressed swap (avoid restarting if already active and unchanged)
 if deploy_etc "$DOTFILES_DIR/system/etc/systemd/zram-generator.conf" \
               "/etc/systemd/zram-generator.conf"; then
   sudo systemctl daemon-reload
@@ -155,11 +269,16 @@ if deploy_etc "$DOTFILES_DIR/system/etc/systemd/zram-generator.conf" \
   fi
 fi
 
-# 13. udev rule: prevent Logitech mouse receiver (046d:c53f) from waking system
+# 16. udev rule: prevent Logitech mouse receiver (046d:c53f) from waking system
 if deploy_etc "$DOTFILES_DIR/system/etc/udev/rules.d/90-disable-mouse-wakeup.rules" \
               "/etc/udev/rules.d/90-disable-mouse-wakeup.rules"; then
   sudo udevadm control --reload-rules
   sudo udevadm trigger --action=add --subsystem-match=usb --attr-match=idVendor=046d --attr-match=idProduct=c53f
 fi
+
+# 17. Host firewall baseline (UFW)
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw --force enable
 
 echo "Bootstrap complete."

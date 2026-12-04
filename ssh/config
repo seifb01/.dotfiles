@@ -1,0 +1,12 @@
+Host *
+    # Connection multiplexing (huge speedup for Ansible, Git, and repeated SSH/SCP hops)
+    ControlMaster auto
+    ControlPath ~/.ssh/sockets/%r@%h-%p
+    ControlPersist 10m
+
+    # Keepalive & security defaults
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+    HashKnownHosts yes
+    AddKeysToAgent yes
+    IdentityFile ~/.ssh/id_ed25519

@@ -1,0 +1,4 @@
+# Keep Aider history/cache inside XDG directories instead of polluting $HOME or repos
+input-history-file: ~/.local/state/aider/input.history
+chat-history-file: ~/.local/state/aider/chat.history.md
+llm-history-file: ~/.local/state/aider/llm.history.log
